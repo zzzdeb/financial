@@ -1,0 +1,19 @@
+{
+  "name": "financials",
+  "version": "1.0.0",
+  "description": "Financials web app",
+  "main": "server.ts",
+  "type": "module",
+  "scripts": {
+    "start": "node --experimental-strip-types server.ts"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "yahoo-finance2": "^2.13.3"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2"
+  }
+}

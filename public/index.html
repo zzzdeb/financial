@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MSCI World Index (URTH)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/luxon@3.4.4/build/global/luxon.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-luxon@1.3.1/dist/chartjs-adapter-luxon.min.js"></script>
+    <style>
+        body {
+            background-color: #0f172a;
+            /* Slate 900 */
+            color: #e2e8f0;
+            /* Slate 200 */
+            font-family: 'Inter', sans-serif;
+        }
+
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .btn-range {
+            transition: all 0.2s ease;
+        }
+
+        .btn-range:hover {
+            background-color: rgba(56, 189, 248, 0.2);
+            color: #38bdf8;
+        }
+
+        .btn-range.active {
+            background-color: #38bdf8;
+            color: #0f172a;
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <div class="w-full max-w-5xl glass-panel rounded-2xl p-6 md:p-8">
+        <header class="mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div>
+                <h1 class="text-3xl font-bold text-white tracking-tight">MSCI World Index</h1>
+                <p class="text-slate-400 text-sm mt-1">Tracking via iShares MSCI World ETF (URTH)</p>
+            </div>
+            <div class="text-right">
+                <div id="currentPrice" class="text-4xl font-bold text-emerald-400">Loading...</div>
+                <div id="priceChange" class="text-sm font-medium text-slate-400">--</div>
+            </div>
+        </header>
+
+        <div class="relative w-full h-[400px] md:h-[500px] mb-8">
+            <canvas id="priceChart"></canvas>
+        </div>
+
+        <div class="flex flex-wrap justify-center gap-2 md:gap-4" id="rangeButtons">
+            <button class="btn-range px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-300"
+                data-range="1d">1D</button>
+            <button class="btn-range px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-300"
+                data-range="7d">7D</button>
+            <button class="btn-range px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-300 active"
+                data-range="1m">1M</button>
+            <button class="btn-range px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-300"
+                data-range="3m">3M</button>
+            <button class="btn-range px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-300"
+                data-range="1y">1Y</button>
+            <button class="btn-range px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-300"
+                data-range="5y">5Y</button>
+            <button class="btn-range px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-300"
+                data-range="10y">10Y</button>
+        </div>
+    </div>
+
+    <script>
+        const ctx = document.getElementById('priceChart').getContext('2d');
+        let chart;
+
+        const rangeButtons = document.querySelectorAll('.btn-range');
+        const currentPriceEl = document.getElementById('currentPrice');
+        const priceChangeEl = document.getElementById('priceChange');
+
+        // Gradient for the chart
+        const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+        gradient.addColorStop(0, 'rgba(56, 189, 248, 0.5)'); // Sky 400
+        gradient.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+
+        const initChart = () => {
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    datasets: [{
+                        label: 'Price (USD)',
+                        data: [],
+                        borderColor: '#38bdf8', // Sky 400
+                        backgroundColor: gradient,
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        pointHoverRadius: 4,
+                        fill: true,
+                        tension: 0.1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                            titleColor: '#e2e8f0',
+                            bodyColor: '#38bdf8',
+                            borderColor: 'rgba(255, 255, 255, 0.1)',
+                            borderWidth: 1,
+                            padding: 10,
+                            displayColors: false,
+                            callbacks: {
+                                label: function (context) {
+                                    return '$' + context.parsed.y.toFixed(2);
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            type: 'time',
+                            time: {
+                                tooltipFormat: 'MMM d, yyyy',
+                                displayFormats: {
+                                    day: 'MMM d',
+                                    month: 'MMM yyyy',
+                                    year: 'yyyy'
+                                }
+                            },
+                            grid: {
+                                display: false,
+                                drawBorder: false
+                            },
+                            ticks: {
+                                color: '#94a3b8'
+                            }
+                        },
+                        y: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.05)',
+                                drawBorder: false
+                            },
+                            ticks: {
+                                color: '#94a3b8',
+                                callback: function (value) {
+                                    return '$' + value;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        };
+
+        const fetchData = async (range) => {
+            try {
+                // Show loading state if needed, or just update
+                const response = await fetch(`/api/data?range=${range}`);
+                const result = await response.json();
+
+                if (result.error) {
+                    console.error(result.error);
+                    return;
+                }
+
+                const prices = result.data.map(d => ({ x: d.date, y: d.close }));
+
+                if (prices.length > 0) {
+                    const lastPrice = prices[prices.length - 1].y;
+                    const firstPrice = prices[0].y;
+                    const change = lastPrice - firstPrice;
+                    const changePercent = (change / firstPrice) * 100;
+
+                    currentPriceEl.textContent = '$' + lastPrice.toFixed(2);
+
+                    const sign = change >= 0 ? '+' : '';
+                    const colorClass = change >= 0 ? 'text-emerald-400' : 'text-rose-400';
+
+                    priceChangeEl.className = `text-sm font-medium ${colorClass}`;
+                    priceChangeEl.textContent = `${sign}${change.toFixed(2)} (${sign}${changePercent.toFixed(2)}%)`;
+
+                    // Update chart
+                    chart.data.datasets[0].data = prices;
+
+                    // Adjust color based on trend? Optional. Keeping it blue for now.
+
+                    chart.update();
+                }
+
+            } catch (error) {
+                console.error('Error fetching data:', error);
+            }
+        };
+
+        // Event Listeners
+        rangeButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                // Update active state
+                rangeButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+
+                // Fetch data
+                const range = btn.dataset.range;
+                fetchData(range);
+            });
+        });
+
+        // Init
+        console.log('Initializing chart...');
+        initChart();
+        console.log('Fetching initial data...');
+        fetchData('1m'); // Default range
+
+
+    </script>
+</body>
+
+</html>

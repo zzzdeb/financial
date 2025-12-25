@@ -17,7 +17,6 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.get('/api/data', async (req, res) => {
     try {
         const range = (req.query.range as string) || '1mo';
-        const validRanges = ['1d', '5d', '1mo', '3mo', '6mo', '1y', '2y', '5y', '10y', 'ytd', 'max'];
 
         // Map frontend ranges to yahoo-finance2 interval/range
         // Frontend might send: 1d, 7d, 1m, 3m, 1y, 5y, 10y
@@ -96,6 +95,16 @@ app.get('/api/data', async (req, res) => {
     }
 });
 
-app.listen(port, () => {
-    console.log(`Server running at http://localhost:${port}`);
-});
+import { onRequest } from 'firebase-functions/v2/https';
+
+// ... existing imports ...
+
+// Export the API for Firebase Functions
+export const api = onRequest(app);
+
+// Only listen when running locally (not in Firebase)
+if (process.env.FUNCTIONS_FRAMEWORK !== 'true' && !process.env.FIREBASE_CONFIG) {
+    app.listen(port, () => {
+        console.log(`Server running at http://localhost:${port}`);
+    });
+}

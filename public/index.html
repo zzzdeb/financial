@@ -7,8 +7,8 @@
     <title>MSCI World Index (URTH)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/luxon@3.4.4/build/global/luxon.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-luxon@1.3.1/dist/chartjs-adapter-luxon.min.js"></script>
+    <script
+        src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
     <style>
         body {
             background-color: #0f172a;
@@ -206,6 +206,9 @@
 
             } catch (error) {
                 console.error('Error fetching data:', error);
+                document.getElementById('currentPrice').textContent = 'Error';
+                document.getElementById('priceChange').textContent = String(error);
+                document.getElementById('priceChange').className = 'text-sm font-medium text-rose-400';
             }
         };
 
@@ -224,9 +227,25 @@
 
         // Init
         console.log('Initializing chart...');
-        initChart();
-        console.log('Fetching initial data...');
-        fetchData('1m'); // Default range
+        if (typeof Chart === 'undefined') {
+            const msg = 'Chart.js not loaded. Check internet connection or CDNs.';
+            console.error(msg);
+            document.getElementById('currentPrice').textContent = 'Error';
+            document.getElementById('priceChange').textContent = msg;
+            document.getElementById('priceChange').className = 'text-sm font-medium text-rose-400';
+        } else {
+            try {
+                initChart();
+            } catch (e) {
+                console.error('Error initializing chart:', e);
+                document.getElementById('priceChange').textContent = 'Chart Error: ' + e;
+            }
+        }
+
+        if (chart) {
+            console.log('Fetching initial data...');
+            fetchData('1m'); // Default range
+        }
 
 
     </script>
